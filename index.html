@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>To‑Do List</title>
+  <style>
+    :root{
+      --bg:#0f172a;           /* slate-900 */
+      --panel:#111827;        /* gray-900 */
+      --muted:#334155;        /* slate-600 */
+      --text:#e5e7eb;         /* gray-200 */
+      --accent:#22d3ee;       /* cyan-400 */
+      --accent-2:#a78bfa;     /* violet-400 */
+      --danger:#ef4444;       /* red-500 */
+      --ok:#10b981;           /* emerald-500 */
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 100% -10%, rgba(167,139,250,.15), transparent),
+                  radial-gradient(900px 500px at -10% 110%, rgba(34,211,238,.12), transparent),
+                  var(--bg);
+      color:var(--text);
+      font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      display:grid;
+      place-items:center;
+      padding:28px;
+    }
+    .app{
+      width:min(720px, 100%);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    header{
+      padding:28px 24px 12px;
+      display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    }
+    h1{margin:0;font-size:clamp(22px, 4vw, 28px);letter-spacing:.3px}
+
+    .add{
+      display:flex;gap:10px;width:100%;
+      margin:12px 0 4px;
+    }
+    .add input{
+      flex:1;
+      background:#0b1220;
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:12px;
+      padding:14px 14px;
+      outline:none;
+    }
+    .btn{
+      border:0;cursor:pointer;border-radius:12px;padding:12px 16px;font-weight:600;
+      background:linear-gradient(135deg, var(--accent), var(--accent-2));
+      color:#0b1220;box-shadow:0 6px 16px rgba(34,211,238,.25);
+    }
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+
+    .controls{
+      display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+      padding:0 24px 14px;
+    }
+    .chip{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);
+      padding:8px 12px;border-radius:999px;cursor:pointer}
+    .chip[aria-pressed="true"]{border-color:transparent;background:linear-gradient(135deg, rgba(34,211,238,.35), rgba(167,139,250,.35));}
+    .chip.danger{border-color:rgba(239,68,68,.4);}
+
+    .list{
+      list-style:none;margin:0;padding:8px 8px 8px 8px;
+    }
+
+    .empty{
+      padding:36px 24px 42px;text-align:center;color:#9ca3af
+    }
+
+    .item{
+      display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;
+      padding:12px 14px;margin:10px;border-radius:14px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.07);
+    }
+    .item[draggable="true"]{cursor:grab}
+    .item.dragover{outline:2px dashed rgba(255,255,255,.18)}
+
+    .toggle{appearance:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center}
+    .toggle:checked{border-color:var(--ok);background:rgba(16,185,129,.15)}
+    .toggle:checked::after{content:"✓";font-weight:900;color:var(--ok);font-size:14px}
+
+    .label{padding:8px 10px;border-radius:10px;min-height:22px}
+    .label.completed{color:#9ca3af;text-decoration:line-through}
+    .label[contenteditable="true"]{outline:2px solid rgba(34,211,238,.4);background:rgba(34,211,238,.06)}
+
+    .row-actions{display:flex;gap:8px}
+    .icon-btn{border:0;background:transparent;color:#cbd5e1;padding:6px 8px;border-radius:10px;cursor:pointer}
+    .icon-btn:hover{background:rgba(255,255,255,.06)}
+
+    footer{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 22px;color:#cbd5e1;border-top:1px solid rgba(255,255,255,.08)}
+
+    @media (max-width:520px){
+      .row-actions{gap:4px}
+      .icon-btn{padding:6px}
+      .item{grid-template-columns:auto 1fr}
+      .row-actions{grid-column:1/-1;justify-self:end}
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-labelledby="title">
+    <header>
+      <h1 id="title">✅ To‑Do List</h1>
+      <div class="add" role="group" aria-label="Add a task">
+        <input id="newTodo" type="text" placeholder="What needs doing? (Press Enter)" autocomplete="off" aria-label="New task" />
+        <button id="addBtn" class="btn" aria-label="Add to-do">Add</button>
+      </div>
+    </header>
+
+    <div class="controls" role="toolbar" aria-label="Filters and actions">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" data-filter="active">Active</button>
+      <button class="chip" data-filter="completed">Completed</button>
+      <button id="clearCompleted" class="chip danger" title="Remove completed tasks">Clear completed</button>
+    </div>
+
+    <ul id="list" class="list" aria-live="polite" aria-label="To‑do items"></ul>
+    <div id="empty" class="empty" hidden>
+      ✨ Nothing here yet. Add your first task above!
+    </div>
+
+    <footer>
+      <div><strong id="count">0</strong> item(s) left</div>
+      <div style="opacity:.75">Drag to reorder • Stored locally</div>
+    </footer>
+  </main>
+
+  <template id="itemTemplate">
+    <li class="item" draggable="true">
+      <input class="toggle" type="checkbox" aria-label="Mark complete" />
+      <div class="label" contenteditable="false" role="textbox" aria-multiline="false"></div>
+      <div class="row-actions">
+        <button class="icon-btn" data-action="edit" title="Edit">✏️</button>
+        <button class="icon-btn" data-action="delete" title="Delete">🗑️</button>
+      </div>
+    </li>
+  </template>
+
+  <script>
+    // --- Minimal, accessible To-Do app with localStorage + drag & drop ---
+    const els = {
+      input: document.getElementById('newTodo'),
+      addBtn: document.getElementById('addBtn'),
+      list: document.getElementById('list'),
+      template: document.getElementById('itemTemplate'),
+      empty: document.getElementById('empty'),
+      count: document.getElementById('count'),
+      clearCompleted: document.getElementById('clearCompleted'),
+      chips: Array.from(document.querySelectorAll('.chip[data-filter]')),
+    };
+
+    const storeKey = 'todos-v1';
+
+    /** @type {{id:string,title:string,done:boolean}[]} */
+    let todos = load();
+    let filter = 'all';
+
+    function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+    function load(){
+      try{ return JSON.parse(localStorage.getItem(storeKey)) || []; }
+      catch{ return []; }
+    }
+    function save(){ localStorage.setItem(storeKey, JSON.stringify(todos)); }
+
+    function add(title){
+      title = (title || '').trim();
+      if(!title) return;
+      todos.push({ id: uid(), title, done:false });
+      save();
+      render();
+    }
+
+    function update(id, patch){
+      const i = todos.findIndex(t=>t.id===id);
+      if(i>-1){ todos[i] = { ...todos[i], ...patch }; save(); render(); }
+    }
+
+    function remove(id){
+      todos = todos.filter(t=>t.id!==id); save(); render();
+    }
+
+    function setFilter(next){ filter = next; render(); }
+
+    function filtered(){
+      if(filter==='active') return todos.filter(t=>!t.done);
+      if(filter==='completed') return todos.filter(t=>t.done);
+      return todos;
+    }
+
+    function render(){
+      els.list.innerHTML = '';
+      const items = filtered();
+      els.empty.hidden = items.length !== 0;
+
+      for(const t of items){
+        const node = els.template.content.firstElementChild.cloneNode(true);
+        const chk = node.querySelector('.toggle');
+        const label = node.querySelector('.label');
+
+        node.dataset.id = t.id;
+        chk.checked = t.done;
+        label.textContent = t.title;
+        label.classList.toggle('completed', t.done);
+        label.setAttribute('aria-label', `Todo: ${t.title}`);
+
+        chk.addEventListener('change', () => update(t.id, {done: chk.checked}));
+
+        node.querySelector('[data-action="delete"]').addEventListener('click', () => remove(t.id));
+        node.querySelector('[data-action="edit"]').addEventListener('click', () => startEdit(label, t.id));
+
+        // Double‑click to edit
+        label.addEventListener('dblclick', () => startEdit(label, t.id));
+
+        // Drag & drop
+        node.addEventListener('dragstart', onDragStart);
+        node.addEventListener('dragover', onDragOver);
+        node.addEventListener('dragleave', onDragLeave);
+        node.addEventListener('drop', onDrop);
+        node.addEventListener('dragend', onDragEnd);
+
+        els.list.appendChild(node);
+      }
+
+      const remaining = todos.filter(t=>!t.done).length;
+      els.count.textContent = remaining.toString();
+    }
+
+    function startEdit(label, id){
+      label.setAttribute('contenteditable', 'true');
+      label.focus();
+      const range = document.createRange();
+      const sel = window.getSelection();
+      range.selectNodeContents(label); range.collapse(false); sel.removeAllRanges(); sel.addRange(range);
+
+      function commit(){
+        label.removeEventListener('keydown', onKey);
+        label.removeEventListener('blur', onBlur);
+        label.setAttribute('contenteditable', 'false');
+        const title = label.textContent.trim();
+        if(title) update(id, {title}); else remove(id);
+      }
+      function cancel(){
+        label.removeEventListener('keydown', onKey);
+        label.removeEventListener('blur', onBlur);
+        label.setAttribute('contenteditable', 'false');
+        render();
+      }
+      function onKey(e){
+        if(e.key==='Enter'){ e.preventDefault(); commit(); }
+        if(e.key==='Escape'){ e.preventDefault(); cancel(); }
+      }
+      function onBlur(){ commit(); }
+
+      label.addEventListener('keydown', onKey);
+      label.addEventListener('blur', onBlur);
+    }
+
+    // Drag and drop handlers
+    let dragId=null;
+    function onDragStart(e){
+      dragId = this.dataset.id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragId);
+      this.style.opacity = .4;
+    }
+    function onDragOver(e){ e.preventDefault(); this.classList.add('dragover'); }
+    function onDragLeave(){ this.classList.remove('dragover'); }
+    function onDrop(e){
+      e.preventDefault();
+      this.classList.remove('dragover');
+      const targetId = this.dataset.id;
+      if(!dragId || dragId===targetId) return;
+      const from = todos.findIndex(t=>t.id===dragId);
+      const to = todos.findIndex(t=>t.id===targetId);
+      const [moved] = todos.splice(from,1);
+      todos.splice(to,0,moved);
+      save();
+      render();
+    }
+    function onDragEnd(){ this.style.opacity = 1; dragId=null; }
+
+    // Wire up controls
+    els.addBtn.addEventListener('click', () => { add(els.input.value); els.input.value=''; els.input.focus(); });
+    els.input.addEventListener('keydown', e => { if(e.key==='Enter'){ add(els.input.value); els.input.value=''; } });
+
+    els.chips.forEach(chip=>{
+      chip.addEventListener('click', () => {
+        els.chips.forEach(c=>c.setAttribute('aria-pressed','false'));
+        chip.setAttribute('aria-pressed','true');
+        setFilter(chip.dataset.filter);
+      });
+    });
+
+    els.clearCompleted.addEventListener('click', () => {
+      if(!todos.some(t=>t.done)) return;
+      todos = todos.filter(t=>!t.done);
+      save();
+      render();
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
